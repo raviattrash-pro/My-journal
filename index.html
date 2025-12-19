@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Botanical Gilded Archive</title>
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --leather: #3d2b1f; --paper: #fcfaf2; --ink: #2c3e50;
+            --gold: #d4af37; --floral: #8b4367; --wax: #9e2a1d;
+            --mint: #e8f8f0; --leaf: #2ecc71;
+        }
+
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; outline: none; }
+        
+        body {
+            font-family: 'Patrick Hand', cursive; 
+            background: #1a0f0a url('https://www.transparenttextures.com/patterns/dark-wood.png');
+            margin: 0; padding: 0; display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; overflow: hidden; perspective: 2000px;
+        }
+
+        .scene { width: 95%; max-width: 950px; height: 92vh; display: flex; justify-content: center; align-items: center; transform-style: preserve-3d; z-index: 10; }
+        .book { position: relative; width: 100%; height: 100%; background: var(--leather); border-radius: 5px 25px 25px 5px; transform-style: preserve-3d; box-shadow: 0 40px 80px rgba(0,0,0,0.8); transition: transform 0.6s; }
+
+        .cover { position: absolute; inset: 0; background: var(--leather); border-radius: 5px 25px 25px 5px; z-index: 500; transform-origin: left; transition: transform 1.2s cubic-bezier(0.645, 0.045, 0.355, 1); display: flex; flex-direction: column; justify-content: center; align-items: center; backface-visibility: hidden; box-shadow: inset -10px 0 30px rgba(0,0,0,0.6); border-left: 4px solid rgba(255,255,255,0.05); cursor: pointer; }
+        .book.open .cover { transform: rotateY(-125deg); }
+
+        .page-container { position: absolute; inset: 15px 15px 15px 55px; transform-style: preserve-3d; }
+        .page { position: absolute; inset: 0; background: var(--paper); background-image: url('https://www.transparenttextures.com/patterns/cream-pixels.png'); padding: 25px; border-radius: 2px 10px 10px 2px; transform-origin: left; backface-visibility: hidden; transition: transform 0.8s; z-index: 10; overflow-y: auto; }
+        .page.flipping { transform: rotateY(-180deg); }
+        .page.locked { filter: sepia(0.4) contrast(1.1); pointer-events: none; }
+
+        .growth-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .vine-bar { flex: 1; height: 12px; background: #eee; border-radius: 10px; overflow: hidden; border: 1px solid #ddd; }
+        #growthBar { width: 0%; height: 100%; background: linear-gradient(to right, var(--leaf), var(--gold)); transition: 1s; }
+
+        .habit-garden { display: flex; justify-content: space-around; padding: 15px; background: rgba(255,255,255,0.6); border-radius: 20px; border: 1px dashed var(--gold); margin: 10px 0; }
+        .badge { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+        .badge .icon { font-size: 1.8rem; filter: grayscale(1); opacity: 0.3; transition: 0.4s; }
+        .badge.active .icon { filter: grayscale(0); opacity: 1; transform: scale(1.3) rotate(10deg); }
+
+        .sched-title { font-family: 'Playfair Display', serif; color: var(--floral); font-size: 0.9rem; margin-top: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .time-row { display: flex; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.03); padding: 4px 0; gap: 10px; }
+        .time-label { font-size: 0.7rem; color: #aaa; width: 35px; font-weight: bold; }
+        .circle-check { width: 18px; height: 18px; cursor: pointer; accent-color: var(--leaf); }
+        input[type="text"] { border: none; background: transparent; font-family: inherit; color: var(--ink); width: 100%; font-size: 1rem; }
+
+        .dash-card { background: white; border-radius: 15px; padding: 25px; border-left: 5px solid var(--floral); box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; }
+        .big-perc { font-size: 3rem; font-family: 'Playfair Display', serif; color: var(--floral); margin: 0; }
+        .stat-bar { width: 100%; height: 15px; background: #eee; border-radius: 50px; overflow: hidden; margin-top: 15px; }
+        .stat-fill { height: 100%; background: linear-gradient(to right, var(--leaf), var(--gold)); transition: 1.5s; width: 0%; }
+
+        .drawer-box { margin-top: 20px; border: 1px solid #eee; border-radius: 12px; overflow: hidden; background: white; }
+        .drawer-handle { background: var(--mint); color: var(--floral); padding: 10px; text-align: center; cursor: pointer; font-weight: bold; }
+        #pocket { max-height: 0; overflow: hidden; transition: 0.6s ease-in-out; }
+        #pocket.open { max-height: 500px; padding: 15px; }
+        .polaroid { width: 160px; height: 190px; background: white; padding: 10px 10px 35px 10px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); margin: 10px auto; transform: rotate(-2deg); border: 1px solid #ddd; }
+        .polaroid img { width: 100%; height: 100%; object-fit: cover; }
+
+        #waxSeal { position: absolute; bottom: 30px; right: 30px; width: 65px; height: 65px; background: radial-gradient(circle, #d44c37, var(--wax)); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--gold); font-size: 1.8rem; cursor: pointer; transform: scale(0); transition: 0.5s; }
+        #waxSeal.sealed { transform: scale(1) rotate(-15deg); }
+
+        .bottom-nav { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 1000; padding: 10px 20px; background: rgba(255,255,255,0.15); backdrop-filter: blur(12px); border-radius: 50px; }
+        .btn { width: 44px; height: 44px; border-radius: 50%; background: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .btn.gold { background: var(--gold); color: white; width: 60px; height: 60px; margin-top: -30px; border: 4px solid #1a0f0a; }
+
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 3000; display: none; flex-direction: column; align-items: center; padding: 20px; overflow-y: auto; justify-content: center; }
+        .modal { background: var(--paper); padding: 25px; border-radius: 20px; width: 100%; max-width: 450px; box-shadow: 0 0 30px var(--gold); }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .cal-day { padding: 8px; cursor: pointer; font-size: 0.8rem; border-radius: 6px; }
+        .cal-day.active { background: var(--floral); color: white; }
+        .cal-day.today-marker { border: 2px solid var(--gold); font-weight: bold; }
+    </style>
+</head>
+<body onload="init()">
+
+    <audio id="flipSound"><source src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3" type="audio/mpeg"></audio>
+    <input type="file" id="imageInput" hidden accept="image/*" onchange="handleImage(event)">
+
+    <div class="overlay" id="dashOverlay" onclick="this.style.display='none'">
+        <div class="modal" onclick="event.stopPropagation()">
+            <h2 style="text-align:center; font-family: Playfair Display; color: var(--floral);">🌸 Daily Bloom Report</h2>
+            <p style="text-align: center; color: #666;" id="dashDateLabel"></p>
+            <div class="dash-card">
+                <p class="big-perc" id="dailyPerc">0%</p>
+                <div class="stat-bar"><div class="stat-fill" id="dailyFill"></div></div>
+            </div>
+            <button onclick="document.getElementById('dashOverlay').style.display='none'" style="width:100%; padding:14px; border-radius:12px; background:var(--leather); color:white; font-weight:bold; cursor:pointer; margin-top:15px;">RETURN</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="calOverlay" onclick="this.style.display='none'">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <button onclick="changeYear(-1)" class="btn"><i class="fas fa-chevron-left"></i></button>
+                <h2 id="yearLabel" style="margin:0;">2025</h2>
+                <button onclick="changeYear(1)" class="btn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <button onclick="jumpToday()" style="width:100%; padding:12px; background:var(--gold); color:white; border-radius:10px; margin-bottom:15px; font-weight:bold; cursor:pointer;">✨ JUMP TO TODAY</button>
+            <div id="roadmap"></div>
+        </div>
+    </div>
+
+    <div class="scene">
+        <div class="book" id="book">
+            <div class="cover" onclick="openBook()">
+                <div class="plate">
+                    <h2 id="dispName" style="margin:0; font-family: Playfair Display; color:white;">My Archive</h2>
+                    <p style="color:var(--gold); letter-spacing:4px; font-size:0.6rem;">LIVING ARCHIVE</p>
+                </div>
+            </div>
+            <div class="page-container">
+                <div class="page" id="page">
+                    <header><h1 id="dateDisplay" style="font-family: Playfair Display; color: var(--floral); text-align: center;"></h1></header>
+                    <div class="growth-wrap"><span>🌿</span><div class="vine-bar"><div id="growthBar"></div></div><span>🌸</span></div>
+                    <div class="habit-garden">
+                        <div class="badge" onclick="hitBadge('water')"><span class="icon" id="s_water">💧</span><span>Water</span></div>
+                        <div class="badge" onclick="hitBadge('gym')"><span class="icon" id="s_gym">💪</span><span>Workout</span></div>
+                        <div class="badge" onclick="hitBadge('read')"><span class="icon" id="s_read">📚</span><span>Read</span></div>
+                        <div class="badge" onclick="hitBadge('sun')"><span class="icon" id="s_sun">☀️</span><span>Sun</span></div>
+                        <div class="badge" onclick="hitBadge('zen')"><span class="icon" id="s_zen">🧘</span><span>Zen</span></div>
+                    </div>
+                    <div class="sched-title">⌚ Bloom Schedule</div>
+                    <div id="sched"></div>
+                    <textarea id="notes" class="save" style="height:100px; margin-top:15px;" placeholder="Reflections..."></textarea>
+                    <div class="drawer-box">
+                        <div class="drawer-handle" onclick="toggleDrawer()">🗝️ SECRET DRAWER</div>
+                        <div id="pocket">
+                            <div class="polaroid" onclick="triggerPhoto()"><img id="photoPrev" src=""></div>
+                            <textarea id="secret" class="save" style="height:80px;" placeholder="Memories..."></textarea>
+                        </div>
+                    </div>
+                    <div id="waxSeal" onclick="hitSeal()">❀</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="btn" onclick="turn(-1)"><i class="fas fa-chevron-left"></i></button>
+        <button class="btn" onclick="openRoadmap()"><i class="fas fa-calendar-alt"></i></button>
+        <button class="btn gold" onclick="closeBook()"><i class="fas fa-home"></i></button>
+        <button class="btn" onclick="openDash()"><i class="fas fa-chart-line"></i></button>
+        <button class="btn" onclick="wipe()"><i class="fas fa-eraser"></i></button>
+        <button class="btn" onclick="turn(1)"><i class="fas fa-chevron-right"></i></button>
+    </nav>
+
+<script>
+    let viewDate = new Date();
+    let stickers = {}, flipping = false, sealed = false, tStart = 0;
+    let calYear = viewDate.getFullYear();
+
+    function init() {
+        const s = document.getElementById('sched');
+        s.innerHTML = '';
+        for(let h=8; h<=20; h++) {
+            s.innerHTML += `<div class="time-row"><span class="time-label">${h}:00</span><input type="checkbox" id="chk_${h}" class="save-check circle-check" onclick="save()"><input type="text" id="t_${h}" class="save" placeholder="..."></div>`;
+        }
+        if(localStorage.getItem('arch_name')) document.getElementById('dispName').innerText = localStorage.getItem('arch_name');
+        
+        const b = document.getElementById('book');
+        b.addEventListener('touchstart', e => tStart = e.touches[0].clientX);
+        b.addEventListener('touchend', e => {
+            if(!b.classList.contains('open')) return;
+            let diff = tStart - e.changedTouches[0].clientX;
+            if(Math.abs(diff) > 80) turn(diff > 0 ? 1 : -1);
+        });
+        load();
+    }
+
+    // Helper to get local date key without UTC shifting
+    function getDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `botanical_${y}-${m}-${d}`;
+    }
+
+    function openBook() {
+        if(!localStorage.getItem('arch_name')){
+            let n = prompt("Owner Name:"); if(n) { localStorage.setItem('arch_name', n); document.getElementById('dispName').innerText = n; }
+        }
+        document.getElementById('book').classList.add('open');
+    }
+    function closeBook() { save(); document.getElementById('book').classList.remove('open'); }
+
+    function turn(offset) {
+        if(flipping) return; flipping = true; save();
+        const p = document.getElementById('page'); p.classList.add('flipping');
+        setTimeout(() => {
+            viewDate.setDate(viewDate.getDate() + offset); load();
+            p.style.transition = 'none'; p.style.transform = 'rotateY(0deg)';
+            p.offsetHeight; p.style.transition = ''; p.classList.remove('flipping');
+            flipping = false;
+        }, 800);
+    }
+
+    function load() {
+        const key = getDateKey(viewDate);
+        const data = JSON.parse(localStorage.getItem(key)) || {};
+        sealed = data.sealed || false; stickers = data.stickers || {};
+        
+        document.querySelectorAll('.save').forEach(el => { el.value = data[el.id] || ''; el.disabled = sealed; });
+        document.querySelectorAll('.save-check').forEach(el => { el.checked = data[el.id] || false; el.disabled = sealed; });
+        
+        document.getElementById('photoPrev').src = data.photo || '';
+        document.getElementById('waxSeal').classList.toggle('sealed', sealed);
+        document.getElementById('page').classList.toggle('locked', sealed);
+        
+        updateUI();
+        document.getElementById('dateDisplay').innerText = viewDate.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+        document.getElementById('pocket').classList.remove('open');
+        updateGrowth();
+    }
+
+    function save() {
+        const key = getDateKey(viewDate);
+        const data = { stickers, sealed, photo: document.getElementById('photoPrev').src };
+        document.querySelectorAll('.save').forEach(el => data[el.id] = el.value);
+        document.querySelectorAll('.save-check').forEach(el => data[el.id] = el.checked);
+        localStorage.setItem(key, JSON.stringify(data));
+        updateGrowth();
+    }
+
+    function updateGrowth() {
+        let hCount = Object.values(stickers).filter(v => v).length;
+        let cCount = Array.from(document.querySelectorAll('.save-check')).filter(c => c.checked).length;
+        let perc = Math.round(((hCount + cCount) / 18) * 100);
+        document.getElementById('growthBar').style.width = perc + '%';
+        return perc;
+    }
+
+    function hitBadge(id) { if(sealed) return; stickers[id] = !stickers[id]; updateUI(); save(); }
+    function updateUI() { document.querySelectorAll('.badge').forEach(b => b.classList.toggle('active', !!stickers[b.querySelector('.icon').id.split('_')[1]])); }
+    function hitSeal() { sealed = !sealed; load(); save(); }
+    function toggleDrawer() { document.getElementById('pocket').classList.toggle('open'); }
+    function triggerPhoto() { if(!sealed) document.getElementById('imageInput').click(); }
+    function handleImage(e) {
+        let r = new FileReader();
+        r.onload = function(){ document.getElementById('photoPrev').src = r.result; save(); }
+        r.readAsDataURL(e.target.files[0]);
+    }
+
+    function openRoadmap() { calYear = viewDate.getFullYear(); renderRoadmap(); document.getElementById('calOverlay').style.display = 'flex'; }
+    function changeYear(n) { calYear += n; renderRoadmap(); }
+    function renderRoadmap() {
+        document.getElementById('yearLabel').innerText = calYear;
+        const roadmap = document.getElementById('roadmap'); roadmap.innerHTML = '';
+        const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        const today = new Date();
+        
+        months.forEach((m, i) => {
+            let html = `<div style="color:var(--floral); font-weight:bold; margin-top:10px;">${m}</div><div class="cal-grid">`;
+            for(let d=1; d<=new Date(calYear, i + 1, 0).getDate(); d++) {
+                const isViewed = (viewDate.getDate() === d && viewDate.getMonth() === i && viewDate.getFullYear() === calYear);
+                const isToday = (today.getDate() === d && today.getMonth() === i && today.getFullYear() === calYear);
+                html += `<div class="cal-day ${isViewed?'active':''} ${isToday?'today-marker':''}" onclick="goDate(${calYear},${i},${d})">${d}</div>`;
+            }
+            roadmap.innerHTML += html + '</div>';
+        });
+    }
+
+    function goDate(y, m, d) { viewDate = new Date(y, m, d); load(); document.getElementById('calOverlay').style.display = 'none'; }
+    
+    // THE FIX: Reset to local current date and refresh UI
+    function jumpToday() { 
+        viewDate = new Date(); 
+        calYear = viewDate.getFullYear();
+        load(); // Refresh the page content
+        document.getElementById('calOverlay').style.display = 'none'; 
+    }
+
+    function openDash() {
+        const p = updateGrowth();
+        document.getElementById('dashDateLabel').innerText = viewDate.toLocaleDateString();
+        document.getElementById('dailyPerc').innerText = p + "%";
+        document.getElementById('dailyFill').style.width = p + "%";
+        document.getElementById('dashOverlay').style.display = 'flex';
+    }
+    function wipe() { if(!sealed && confirm("Reset today's entry?")) { localStorage.removeItem(getDateKey(viewDate)); load(); } }
+
+</script>
+</body>
+</html>
